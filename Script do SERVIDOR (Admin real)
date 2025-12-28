@@ -1,0 +1,174 @@
+--// 🌸 COQUETTE HUB - ADMIN PANEL (LOCAL FE)
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local StarterGui = game:GetService("StarterGui")
+local RunService = game:GetService("RunService")
+local Debris = game:GetService("Debris")
+
+if not LocalPlayer.Character then
+    LocalPlayer.CharacterAdded:Wait()
+end
+
+--================ UI BASE ================--
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "CoquetteAdminPanel"
+Gui.ResetOnSpawn = false
+Gui.Parent = LocalPlayer.PlayerGui
+
+local Main = Instance.new("Frame", Gui)
+Main.Size = UDim2.new(0, 280, 0, 360)
+Main.Position = UDim2.new(0.05, 0, 0.2, 0)
+Main.BackgroundColor3 = Color3.fromRGB(20,20,20)
+Main.BorderSizePixel = 0
+Main.Active = true
+Main.Draggable = true
+
+-- Header
+local Header = Instance.new("Frame", Main)
+Header.Size = UDim2.new(1,0,0,45)
+Header.BackgroundColor3 = Color3.fromRGB(15,15,15)
+Header.BorderSizePixel = 0
+
+local Title = Instance.new("TextLabel", Header)
+Title.Size = UDim2.new(1,0,1,0)
+Title.Text = "✨ Coquette Admin Panel"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 18
+Title.TextColor3 = Color3.fromRGB(0,255,180)
+Title.BackgroundTransparency = 1
+
+-- Player Input
+local PlayerBox = Instance.new("TextBox", Main)
+PlayerBox.Size = UDim2.new(1,-20,0,32)
+PlayerBox.Position = UDim2.new(0,10,0,60)
+PlayerBox.PlaceholderText = "Nome do jogador"
+PlayerBox.BackgroundColor3 = Color3.fromRGB(35,35,35)
+PlayerBox.TextColor3 = Color3.new(1,1,1)
+PlayerBox.ClearTextOnFocus = false
+PlayerBox.BorderSizePixel = 0
+PlayerBox.Font = Enum.Font.Gotham
+
+-- Container
+local Buttons = Instance.new("Frame", Main)
+Buttons.Size = UDim2.new(1,-20,0,230)
+Buttons.Position = UDim2.new(0,10,0,105)
+Buttons.BackgroundTransparency = 1
+
+--================ FUNÇÕES ================--
+local function msg(text, color)
+    StarterGui:SetCore("ChatMakeSystemMessage", {
+        Text = text,
+        Color = color or Color3.new(1,1,1)
+    })
+end
+
+local function getPlayer(name)
+    if name == "" then return end
+    name = name:lower()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr.Name:lower():sub(1,#name) == name then
+            return plr
+        end
+    end
+end
+
+local function createButton(text, y, color)
+    local btn = Instance.new("TextButton", Buttons)
+    btn.Size = UDim2.new(1,0,0,36)
+    btn.Position = UDim2.new(0,0,0,y)
+    btn.Text = text
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 14
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.BackgroundColor3 = color
+    btn.BorderSizePixel = 0
+    return btn
+end
+
+--================ AÇÕES ================--
+
+-- KILL
+createButton("☠️ Kill Player", 0, Color3.fromRGB(140,50,50))
+.MouseButton1Click:Connect(function()
+    local target = getPlayer(PlayerBox.Text)
+    if target and target.Character then
+        local hum = target.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum.Health = 0
+            msg("☠️ "..target.Name.." foi eliminado.", Color3.fromRGB(255,80,80))
+        end
+    end
+end)
+
+-- JAIL
+createButton("⛓️ Jail Player", 46, Color3.fromRGB(50,140,90))
+.MouseButton1Click:Connect(function()
+    local target = getPlayer(PlayerBox.Text)
+    if not (target and target.Character) then return end
+
+    local root = target.Character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    local jail = Instance.new("Part")
+    jail.Size = Vector3.new(12,15,12)
+    jail.Anchored = true
+    jail.CanCollide = true
+    jail.Transparency = 0.4
+    jail.Color = Color3.fromRGB(0,255,180)
+    jail.Position = root.Position
+    jail.Parent = workspace
+    Debris:AddItem(jail, 8)
+
+    msg("⛓️ "..target.Name.." foi preso (visual).", Color3.fromRGB(0,255,180))
+end)
+
+-- TORNADO
+createButton("🌪️ Tornado Effect", 92, Color3.fromRGB(60,90,170))
+.MouseButton1Click:Connect(function()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    for i = 1, 6 do
+        local part = Instance.new("Part")
+        part.Size = Vector3.new(16,16,16)
+        part.Position = root.Position + Vector3.new(
+            math.random(-35,35), 5, math.random(-35,35)
+        )
+        part.Anchored = false
+        part.CanCollide = false
+        part.Color = Color3.fromRGB(
+            math.random(80,255),
+            math.random(80,255),
+            math.random(80,255)
+        )
+        part.Parent = workspace
+        Debris:AddItem(part, 4)
+
+        local start = os.clock()
+        local conn
+        conn = RunService.Heartbeat:Connect(function()
+            if os.clock() - start > 4 then
+                conn:Disconnect()
+                return
+            end
+            part.AssemblyLinearVelocity = Vector3.new(
+                math.sin(os.clock()*5)*45,
+                45,
+                math.cos(os.clock()*5)*45
+            )
+        end)
+    end
+
+    msg("🌪️ Tornado ativado!", Color3.fromRGB(0,200,255))
+end)
+
+--================ TOGGLE =================--
+UIS.InputBegan:Connect(function(input, gp)
+    if gp then return end
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        Main.Visible = not Main.Visible
+    end
+end)
